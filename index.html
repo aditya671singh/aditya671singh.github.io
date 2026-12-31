@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Chemist — Interactive Chemistry Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            sky: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Focus ring for keyboard accessibility */
+    :focus-visible {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+    /* Custom scrollbar for periodic table on small screens */
+    .pt-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .pt-scroll::-webkit-scrollbar-track {
+      background: #f0f9ff;
+      border-radius: 999px;
+    }
+    .pt-scroll::-webkit-scrollbar-thumb {
+      background: #7dd3fc;
+      border-radius: 999px;
+    }
+    .pt-scroll::-webkit-scrollbar-thumb:hover {
+      background: #0ea5e9;
+    }
+    /* 18-column grid for standard Periodic Table */
+    .periodic-grid {
+      display: grid;
+      grid-template-columns: repeat(18, minmax(52px, 1fr));
+      gap: 4px;
+    }
+    /* Drag-and-drop highlight */
+    .drop-active {
+      border-color: #0284c7 !important;
+      background-color: #e0f2fe !important;
+      transform: scale(1.01);
+    }
+    /* Subtle range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #0284c7;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #0284c7;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body class="bg-sky-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Skip to main content for screen readers & keyboard users -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:text-sky-700 focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg font-semibold">
+    Skip to main content
+  </a>
+
+  <!-- Header & Navigation -->
+  <header class="bg-white/95 backdrop-blur border-b border-sky-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo: Test tube above atom-shell motif -->
+        <a href="#home" data-nav="home" class="flex items-center gap-3 group rounded-xl p-1">
+          <svg width="40" height="44" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="shrink-0">
+            <!-- Atom shell motif -->
+            <ellipse cx="20" cy="31" rx="16" ry="5.5" stroke="#0ea5e9" stroke-width="2" />
+            <ellipse cx="20" cy="31" rx="16" ry="5.5" stroke="#38bdf8" stroke-width="2" transform="rotate(28 20 31)" />
+            <ellipse cx="20" cy="31" rx="16" ry="5.5" stroke="#0284c7" stroke-width="2" transform="rotate(-28 20 31)" />
+            <circle cx="20" cy="31" r="2.8" fill="#0369a1" />
+            <!-- Test tube above atom shell -->
+            <rect x="16" y="4" width="8" height="20" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+            <rect x="14" y="3" width="12" height="3" rx="1.5" fill="#0284c7" />
+            <path d="M17 15h6v5a3 3 0 0 1-6 0v-5z" fill="#38bdf8" />
+            <circle cx="19.5" cy="11.5" r="1.2" fill="#0ea5e9" />
+            <circle cx="21.5" cy="9" r="0.9" fill="#0284c7" />
+          </svg>
+          <div>
+            <span class="block text-lg font-extrabold text-sky-900 tracking-tight leading-none">The Chemist</span>
+            <span class="block text-[11px] font-medium text-sky-600 mt-0.5">Secondary School Chemistry</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation -->
+        <nav aria-label="Primary" class="hidden lg:flex items-center gap-1">
+          <button data-nav="home" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-sky-800 bg-sky-100">Home</button>
+          <button data-nav="lab" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-sky-50 hover:text-sky-700">Virtual Lab</button>
+          <button data-nav="periodic" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-sky-50 hover:text-sky-700">Periodic Table</button>
+          <button data-nav="ph" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-sky-50 hover:text-sky-700">pH Explorer</button>
+          <button data-nav="acids" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-sky-50 hover:text-sky-700">Acids & Bases</button>
+          <button data-nav="molecules" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-sky-50 hover:text-sky-700">Molecules</button>
+          <button data-nav="allotropes" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-sky-50 hover:text-sky-700">Allotropes</button>
+          <button data-nav="chat" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 ml-2 shadow-sm">Ask Aditya Singh</button>
+        </nav>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-menu" class="lg:hidden p-2 rounded-lg text-sky-800 hover:bg-sky-100">
+          <span class="sr-only">Toggle navigation menu</span>
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <nav id="mobile-menu" aria-label="Mobile" class="hidden lg:hidden border-t border-sky-100 bg-white px-4 py-3 space-y-1">
+      <button data-nav="home" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-sky-800 bg-sky-100">Home</button>
+      <button data-nav="lab" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-sky-50">Virtual Lab</button>
+      <button data-nav="periodic" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-sky-50">Periodic Table</button>
+      <button data-nav="ph" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-sky-50">pH Explorer</button>
+      <button data-nav="acids" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-sky-50">Acids & Bases</button>
+      <button data-nav="molecules" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-sky-50">Molecules</button>
+      <button data-nav="allotropes" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-sky-50">Allotropes</button>
+      <button data-nav="chat" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700">Ask Aditya Singh</button>
+    </nav>
+  </header>
+
+  <!-- Main Content Area -->
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- 1. HOME DASHBOARD -->
+    <section id="section-home" class="app-section space-y-8">
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-br from-sky-600 via-sky-500 to-cyan-500 rounded-3xl p-6 sm:p-10 text-white shadow-lg relative overflow-hidden">
+        <div class="relative z-10 max-w-3xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-semibold tracking-wide uppercase mb-4">
+            Safe • Interactive • NCERT-Friendly
+          </span>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+            Explore Chemistry Safely with <span class="text-sky-100">The Chemist</span>
+          </h1>
+          <p class="mt-4 text-sky-50 text-base sm:text-lg leading-relaxed">
+            A student-friendly learning space for secondary-school students in India. Practice with curated virtual reactions, explore all 118 elements, understand pH, inspect molecules, and ask our AI tutor Aditya Singh.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button data-nav="lab" class="px-5 py-3 rounded-xl bg-white text-sky-700 font-bold hover:bg-sky-50 shadow transition">
+              Open Virtual Lab
+            </button>
+            <button data-nav="periodic" class="px-5 py-3 rounded-xl bg-sky-700/80 text-white font-bold hover:bg-sky-800 border border-white/25 transition">
+              Browse Periodic Table
+            </button>
+          </div>
+        </div>
+        <!-- Decorative SVG motif -->
+        <svg class="hidden md:block absolute right-6 -bottom-6 w-64 h-64 opacity-15 pointer-events-none" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <ellipse cx="60" cy="60" rx="50" ry="20" stroke="white" stroke-width="3" />
+          <ellipse cx="60" cy="60" rx="50" ry="20" stroke="white" stroke-width="3" transform="rotate(60 60 60)" />
+          <ellipse cx="60" cy="60" rx="50" ry="20" stroke="white" stroke-width="3" transform="rotate(-60 60 60)" />
+          <circle cx="60" cy="60" r="8" fill="white" />
+        </svg>
+      </div>
+
+      <!-- Safety Notice Banner -->
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+        <span class="text-amber-600 text-xl shrink-0" aria-hidden="true">⚠️</span>
+        <p class="text-sm text-amber-900">
+          <strong>Safety Reminder:</strong> The virtual simulations on this website are simplified educational models. They do <strong>not</strong> provide real-world chemical recipes, quantities, or procedures, and they never replace supervised school laboratory work.
+        </p>
+      </div>
+
+      <!-- Dashboard Grid -->
+      <div>
+        <h2 class="text-xl font-bold text-slate-900 mb-4">Learning Areas</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <button data-nav="lab" class="text-left bg-white p-6 rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-sky-300 transition group">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-105 transition">🧪</div>
+            <h3 class="text-lg font-bold text-slate-900">Virtual Lab</h3>
+            <p class="text-sm text-slate-600 mt-1">Drag and drop reactants into curated, reviewed reaction models to see balanced equations and simple explanations.</p>
+          </button>
+
+          <button data-nav="periodic" class="text-left bg-white p-6 rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-sky-300 transition group">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-105 transition">⚛️</div>
+            <h3 class="text-lg font-bold text-slate-900">Periodic Table (118 Elements)</h3>
+            <p class="text-sm text-slate-600 mt-1">Search by name, symbol, or atomic number. Click any element to inspect its basic facts and classification.</p>
+          </button>
+
+          <button data-nav="ph" class="text-left bg-white p-6 rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-sky-300 transition group">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-105 transition">🌈</div>
+            <h3 class="text-lg font-bold text-slate-900">Interactive pH Explorer</h3>
+            <p class="text-sm text-slate-600 mt-1">Slide along the 0–14 scale for water-based solutions and learn how neutral pH shifts with temperature.</p>
+          </button>
+
+          <button data-nav="acids" class="text-left bg-white p-6 rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-sky-300 transition group">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-105 transition">🍋</div>
+            <h3 class="text-lg font-bold text-slate-900">Acids &amp; Bases Guide</h3>
+            <p class="text-sm text-slate-600 mt-1">Clear definitions, everyday examples, natural indicators like turmeric and litmus, and neutralisation basics.</p>
+          </button>
+
+          <button data-nav="molecules" class="text-left bg-white p-6 rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-sky-300 transition group">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-105 transition">⬡</div>
+            <h3 class="text-lg font-bold text-slate-900">Molecule Explorer</h3>
+            <p class="text-sm text-slate-600 mt-1">View skeletal structures and functional groups, and toggle “Show H atoms” to inspect every hydrogen bond.</p>
+          </button>
+
+          <button data-nav="allotropes" class="text-left bg-white p-6 rounded-2xl border border-sky-100 shadow-sm hover:shadow-md hover:border-sky-300 transition group">
+            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-105 transition">💎</div>
+            <h3 class="text-lg font-bold text-slate-900">Carbon Allotropes</h3>
+            <p class="text-sm text-slate-600 mt-1">Compare diamond, graphite, graphene, fullerene, carbon nanotubes, and amorphous carbon.</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Featured Tutor Card -->
+      <div class="bg-white rounded-2xl border border-sky-200 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-sky-600 text-white flex items-center justify-center text-2xl font-bold shrink-0">AS</div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Need help with homework? Meet Aditya Singh</h3>
+            <p class="text-sm text-slate-600">An AI study assistant that explains chemistry and school concepts concisely—and honestly tells you when it is unsure.</p>
+          </div>
+        </div>
+        <button data-nav="chat" class="px-5 py-2.5 rounded-xl bg-sky-600 text-white font-semibold hover:bg-sky-700 shrink-0 transition">
+          Chat with Aditya
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. VIRTUAL LAB -->
+    <section id="section-lab" class="app-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Virtual Lab</h2>
+          <p class="text-slate-600 mt-1">Select or drag two items into the reaction chamber to explore curated, reviewed models.</p>
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-200 self-start">
+          Virtual &amp; Simplified Simulator
+        </span>
+      </div>
+
+      <!-- Strict Safety Disclaimer -->
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-900">
+        <strong>Educational Simulator Only:</strong> This lab only evaluates <em>curated reaction models</em> (no quantities, concentrations, procedures, or hazardous mixing). It does not predict arbitrary chemical mixtures and does not replace supervised school lab work.
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Reactants Palette -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-sky-200 p-5 shadow-sm">
+          <h3 class="text-base font-bold text-slate-900 mb-1">1. Reactant Cards</h3>
+          <p class="text-xs text-slate-500 mb-4">Drag a card into the chamber, or click it to add (keyboard-friendly).</p>
+          <div id="reactant-palette" class="grid grid-cols-2 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+          <div class="mt-5 pt-4 border-t border-sky-100">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-700 mb-2">Curated Models to Try</h4>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="preset-btn text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-lg font-medium" data-pair="HCl,NaOH">Neutralisation</button>
+              <button type="button" class="preset-btn text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-lg font-medium" data-pair="NaHCO3,CH3COOH">Vinegar + Baking Soda</button>
+              <button type="button" class="preset-btn text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-lg font-medium" data-pair="Fe,CuSO4">Iron + Copper Sulphate</button>
+              <button type="button" class="preset-btn text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-lg font-medium" data-pair="Mg,O2">Magnesium + Oxygen</button>
+              <button type="button" class="preset-btn text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2.5 py-1.5 rounded-lg font-medium" data-pair="H2,O2">Hydrogen + Oxygen</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reaction Chamber & Output -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <div id="drop-zone" class="bg-white rounded-2xl border-2 border-dashed border-sky-300 p-6 min-h-[200px] flex flex-col items-center justify-center text-center transition shadow-sm" aria-live="polite">
+            <p class="text-sm font-semibold text-sky-800 mb-3">2. Virtual Reaction Chamber (Add 2 items)</p>
+            <div id="chamber-slots" class="flex flex-wrap items-center justify-center gap-3 mb-4">
+              <div class="w-36 h-16 rounded-xl border-2 border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">Slot 1</div>
+              <span class="text-xl font-bold text-sky-400">+</span>
+              <div class="w-36 h-16 rounded-xl border-2 border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">Slot 2</div>
+            </div>
+            <div class="flex flex-wrap gap-2 justify-center">
+              <button id="run-reaction-btn" class="px-5 py-2.5 rounded-xl bg-sky-600 text-white font-bold hover:bg-sky-700 disabled:opacity-40 transition" disabled>
+                Simulate Model
+              </button>
+              <button id="clear-chamber-btn" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200 transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Result Card -->
+          <div id="reaction-result" class="bg-white rounded-2xl border border-sky-200 p-6 shadow-sm">
+            <p class="text-sm text-slate-500 text-center">Select two reactant cards or choose a curated model to view the virtual equation and explanation.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Symbolic Reaction Types -->
+      <div class="bg-white rounded-2xl border border-sky-200 p-5 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 mb-3">Symbolic Reaction Patterns (For Other Reactions)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-100">
+            <p class="font-bold text-sky-900">Combination</p>
+            <p class="font-mono text-sky-700 mt-1">A + B → AB</p>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-100">
+            <p class="font-bold text-sky-900">Decomposition</p>
+            <p class="font-mono text-sky-700 mt-1">AB → A + B</p>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-100">
+            <p class="font-bold text-sky-900">Single Displacement</p>
+            <p class="font-mono text-sky-700 mt-1">A + BC → AC + B</p>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-100">
+            <p class="font-bold text-sky-900">Double Displacement</p>
+            <p class="font-mono text-sky-700 mt-1">AB + CD → AD + CB</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PERIODIC TABLE (All 118 Elements) -->
+    <section id="section-periodic" class="app-section hidden space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Periodic Table of Elements</h2>
+          <p class="text-slate-600 mt-1">All 118 known elements. Search or click any element to inspect its basic facts.</p>
+        </div>
+        <div class="w-full md:w-72">
+          <label for="element-search" class="sr-only">Search elements</label>
+          <input id="element-search" type="search" placeholder="Search name, symbol, or number…" class="w-full px-4 py-2.5 rounded-xl border border-sky-200 bg-white focus:border-sky-500 text-sm shadow-sm" />
+        </div>
+      </div>
+
+      <!-- Category Legend -->
+      <div class="flex flex-wrap gap-2 text-xs font-medium">
+        <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">Alkali Metal</span>
+        <span class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-800">Alkaline Earth</span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Transition Metal</span>
+        <span class="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">Metalloid</span>
+        <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">Nonmetal</span>
+        <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">Halogen</span>
+        <span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-800">Noble Gas</span>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Post-Transition</span>
+        <span class="px-2.5 py-1 rounded-full bg-pink-100 text-pink-800">Lanthanide</span>
+        <span class="px-2.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800">Actinide</span>
+      </div>
+
+      <!-- Element Details Panel -->
+      <div id="element-details" class="bg-white rounded-2xl border border-sky-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center gap-5">
+        <div id="el-badge" class="w-20 h-20 rounded-2xl bg-sky-100 text-sky-900 flex flex-col items-center justify-center shrink-0 border border-sky-200">
+          <span id="el-num" class="text-xs font-bold">1</span>
+          <span id="el-sym" class="text-3xl font-extrabold leading-none">H</span>
+          <span id="el-mass-mini" class="text-[10px] font-medium mt-0.5">1.008</span>
+        </div>
+        <div class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+          <div>
+            <p class="text-xs text-slate-500">Element Name</p>
+            <p id="el-name" class="font-bold text-slate-900 text-base">Hydrogen</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500">Category</p>
+            <p id="el-cat" class="font-semibold text-sky-700">Nonmetal</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500">Atomic Mass (u)</p>
+            <p id="el-mass" class="font-semibold text-slate-800">1.008</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500">State (at 25 °C)</p>
+            <p id="el-state" class="font-semibold text-slate-800">Gas</p>
+          </div>
+          <div class="col-span-2 sm:col-span-4">
+            <p class="text-xs text-slate-500">Quick Student Fact</p>
+            <p id="el-fact" class="text-slate-700">The lightest and most abundant element in the universe; makes up water (H₂O) with oxygen.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable 18-Column Grid -->
+      <div class="bg-white rounded-2xl border border-sky-200 p-4 shadow-sm overflow-x-auto pt-scroll">
+        <div id="periodic-table-grid" class="periodic-grid min-w-[980px]" role="grid" aria-label="Periodic Table of 118 Elements">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. INTERACTIVE pH EXPLORER -->
+    <section id="section-ph" class="app-section hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Interactive pH Explorer</h2>
+        <p class="text-slate-600 mt-1">Slide along the 0–14 scale to see how acidity and basicity work in water-based (aqueous) solutions.</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-200 p-6 sm:p-8 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <label for="ph-slider" class="block text-sm font-bold text-slate-700">Select pH Value (0 – 14)</label>
+            <p class="text-xs text-slate-500 mt-0.5">Use arrow keys or drag the slider.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="ph-value-display" class="text-4xl font-extrabold text-slate-900 tabular-nums">7.0</span>
+            <span id="ph-type-badge" class="px-3 py-1 rounded-full text-sm font-bold bg-emerald-100 text-emerald-800">Neutral</span>
+          </div>
+        </div>
+
+        <!-- Colourful pH Slider -->
+        <div>
+          <input id="ph-slider" type="range" min="0" max="14" step="0.5" value="7"
+            class="w-full"
+            style="background: linear-gradient(90deg, #dc2626 0%, #f97316 18%, #facc15 35%, #22c55e 50%, #06b6d4 65%, #3b82f6 82%, #7c3aed 100%);" />
+          <div class="flex justify-between text-xs font-semibold text-slate-500 mt-2">
+            <span>0 (Strongly Acidic)</span>
+            <span>7 (Neutral at 25 °C)</span>
+            <span>14 (Strongly Basic)</span>
+          </div>
+        </div>
+
+        <!-- Dynamic pH Info Card -->
+        <div id="ph-info-card" class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-sky-50 border border-sky-100 rounded-2xl p-5">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-sky-700">Everyday Examples</p>
+            <p id="ph-examples" class="text-slate-900 font-semibold mt-1">Pure water</p>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-sky-700">What it means</p>
+            <p id="ph-desc" class="text-slate-700 text-sm mt-1">Equal concentrations of hydrogen ions (H⁺) and hydroxide ions (OH⁻).</p>
+          </div>
+        </div>
+
+        <!-- Temperature Note -->
+        <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 text-sm text-sky-950">
+          <strong>Important Science Note:</strong> The 0–14 pH scale is a common guide for <strong>water-based (aqueous) solutions at 25 °C</strong>. Neutral pH actually <strong>changes with temperature</strong> because water splits into H⁺ and OH⁻ more as temperature rises:
+          <ul class="list-disc list-inside mt-2 space-y-1 text-sky-900">
+            <li>At <strong>0 °C</strong>, neutral pure water has a pH of about <strong>7.47</strong>.</li>
+            <li>At <strong>25 °C</strong> (room temperature), neutral pure water has a pH of <strong>7.00</strong>.</li>
+            <li>At <strong>50 °C</strong>, neutral pure water has a pH of about <strong>6.63</strong>.</li>
+          </ul>
+          <p class="mt-2 text-xs text-sky-800">Even at 50 °C, pure water is still neutral because [H⁺] still equals [OH⁻].</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ACIDS & BASES -->
+    <section id="section-acids" class="app-section hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Acids and Bases</h2>
+        <p class="text-slate-600 mt-1">Clear definitions, properties, and everyday examples for secondary-school chemistry.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Acids Card -->
+        <div class="bg-white rounded-2xl border border-rose-200 p-6 shadow-sm space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">
+            Acids (pH &lt; 7 at 25 °C)
+          </div>
+          <h3 class="text-xl font-bold text-slate-900">What is an Acid?</h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            An acid is a substance that releases <strong>hydrogen ions (H⁺)</strong> (which form hydronium ions, H₃O⁺) when dissolved in water. Weak organic acids are commonly found in food.
+          </p>
+          <ul class="text-sm text-slate-700 list-disc list-inside space-y-1">
+            <li>Usually taste sour (<em>never taste lab chemicals!</em>).</li>
+            <li>Turn <strong>blue litmus paper red</strong>.</li>
+            <li>React with bases to form a salt and water.</li>
+          </ul>
+          <div class="pt-3 border-t border-rose-100 text-sm">
+            <p class="font-bold text-slate-800 mb-1">Examples:</p>
+            <p class="text-slate-600">Lemon juice (citric acid), vinegar (ethanoic/acetic acid), tamarind (tartaric acid), tomato (oxalic acid), dilute hydrochloric acid (HCl).</p>
+          </div>
+        </div>
+
+        <!-- Bases Card -->
+        <div class="bg-white rounded-2xl border border-sky-200 p-6 shadow-sm space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">
+            Bases (pH &gt; 7 at 25 °C)
+          </div>
+          <h3 class="text-xl font-bold text-slate-900">What is a Base?</h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            A base is a substance that neutralises acids and typically releases <strong>hydroxide ions (OH⁻)</strong> in water. Bases that dissolve in water are called <strong>alkalis</strong>.
+          </p>
+          <ul class="text-sm text-slate-700 list-disc list-inside space-y-1">
+            <li>Often feel soapy or slippery (<em>never touch unknown chemicals!</em>).</li>
+            <li>Turn <strong>red litmus paper blue</strong>.</li>
+            <li>Neutralise acids to form a salt and water.</li>
+          </ul>
+          <div class="pt-3 border-t border-sky-100 text-sm">
+            <p class="font-bold text-slate-800 mb-1">Examples:</p>
+            <p class="text-slate-600">Baking soda (NaHCO₃), soap solution, milk of magnesia (Mg(OH)₂), limewater (Ca(OH)₂), sodium hydroxide (NaOH).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indicators Table -->
+      <div class="bg-white rounded-2xl border border-sky-200 p-6 shadow-sm overflow-x-auto">
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Common Acid–Base Indicators</h3>
+        <table class="w-full text-sm text-left border-collapse min-w-[480px]">
+          <thead>
+            <tr class="border-b border-sky-100 text-sky-900">
+              <th class="py-2.5 px-3 font-bold">Indicator</th>
+              <th class="py-2.5 px-3 font-bold">In Acidic Solution</th>
+              <th class="py-2.5 px-3 font-bold">In Basic Solution</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">Litmus paper</td>
+              <td class="py-2.5 px-3 text-rose-700 font-medium">Red</td>
+              <td class="py-2.5 px-3 text-sky-700 font-medium">Blue</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">Turmeric (Haldi)</td>
+              <td class="py-2.5 px-3 text-amber-600 font-medium">Yellow (no change)</td>
+              <td class="py-2.5 px-3 text-red-700 font-medium">Reddish-brown</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">Phenolphthalein</td>
+              <td class="py-2.5 px-3 text-slate-500 font-medium">Colourless</td>
+              <td class="py-2.5 px-3 text-pink-600 font-medium">Pink</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">Methyl Orange</td>
+              <td class="py-2.5 px-3 text-rose-600 font-medium">Red / Pink</td>
+              <td class="py-2.5 px-3 text-amber-500 font-medium">Yellow</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. MOLECULE EXPLORER -->
+    <section id="section-molecules" class="app-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Molecule Explorer</h2>
+          <p class="text-slate-600 mt-1">Explore skeletal structures and functional groups. Toggle hydrogen atoms to see the full structure.</p>
+        </div>
+        <label class="inline-flex items-center gap-3 bg-white border border-sky-200 px-4 py-2.5 rounded-xl shadow-sm cursor-pointer select-none">
+          <input id="toggle-h-atoms" type="checkbox" class="w-4 h-4 accent-sky-600 rounded" />
+          <span class="text-sm font-bold text-slate-800">Show H atoms</span>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Molecule Selector -->
+        <div class="lg:col-span-4 space-y-2.5" id="molecule-list">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- SVG Structure Viewer -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-sky-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 id="mol-title" class="text-2xl font-extrabold text-slate-900">Ethanol</h3>
+              <p id="mol-formula" class="text-sm font-mono font-bold text-sky-700 mt-0.5">C₂H₅OH</p>
+            </div>
+            <span id="mol-group" class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">Alcohol (–OH)</span>
+          </div>
+
+          <div class="bg-sky-50/60 border border-sky-100 rounded-2xl p-4 flex items-center justify-center min-h-[240px]">
+            <div id="mol-svg-container" class="w-full max-w-md" role="img" aria-label="Molecular structure diagram"></div>
+          </div>
+
+          <p id="mol-desc" class="text-sm text-slate-700 leading-relaxed"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CARBON ALLOTROPES EXPLORER -->
+    <section id="section-allotropes" class="app-section hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Carbon Allotropes</h2>
+        <p class="text-slate-600 mt-1">Select a card to explore how the same element—carbon—forms materials with very different properties.</p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="allotrope-cards">
+        <!-- Populated by JS -->
+      </div>
+
+      <div id="allotrope-detail" class="bg-white rounded-2xl border border-sky-200 p-6 sm:p-8 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        <div class="bg-sky-50 rounded-2xl p-6 flex items-center justify-center border border-sky-100">
+          <div id="allo-visual" class="w-28 h-28 flex items-center justify-center text-6xl" aria-hidden="true">💎</div>
+        </div>
+        <div class="md:col-span-2 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="allo-name" class="text-2xl font-extrabold text-slate-900">Diamond</h3>
+            <span id="allo-bond" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">3D tetrahedral network</span>
+          </div>
+          <p id="allo-desc" class="text-sm text-slate-700 leading-relaxed"></p>
+          <div class="bg-sky-50 border border-sky-100 rounded-xl p-3.5 text-sm">
+            <span class="font-bold text-sky-900">Key Property: </span>
+            <span id="allo-prop" class="text-slate-700"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. CHATBOT: ADITYA SINGH -->
+    <section id="section-chat" class="app-section hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Aditya Singh — AI Study Assistant</h2>
+          <p class="text-slate-600 mt-1">Ask chemistry or everyday school questions. Concise, student-friendly, and powered by a secure server endpoint.</p>
+        </div>
+        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200 self-start">
+          AI Assistant (Not a human)
+        </span>
+      </div>
+
+      <!-- Setup Notice (shown if server endpoint isn't running) -->
+      <div id="chat-setup-notice" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-900">
+        <strong>Backend Setup Needed:</strong> The live chatbot connects to <code>POST /api/chat</code> using your <code>OPENAI_API_KEY</code> stored in a server environment variable (never in the browser). Run <code>node server.js</code> locally—see the generated <code>server.js</code> file for instructions.
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-200 shadow-sm flex flex-col h-[500px] overflow-hidden">
+        <!-- Messages Feed -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-sky-50/40" aria-live="polite">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-sky-600 text-white font-bold text-xs flex items-center justify-center shrink-0">AS</div>
+            <div class="bg-white border border-sky-100 rounded-2xl rounded-tl-sm p-3.5 text-sm text-slate-800 max-w-xl shadow-sm">
+              Namaste! I’m <strong>Aditya Singh</strong>, an AI study assistant (not a human). I can help explain chemistry concepts and other school topics in simple steps. If I’m unsure about something, I’ll let you know!
+            </div>
+          </div>
+        </div>
+
+        <!-- Suggested Prompts -->
+        <div class="px-4 py-2 border-t border-sky-100 bg-white flex flex-wrap gap-2">
+          <button type="button" class="chat-quick text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-full font-medium">Why is graphite a good conductor?</button>
+          <button type="button" class="chat-quick text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-full font-medium">What is a neutralisation reaction?</button>
+          <button type="button" class="chat-quick text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-full font-medium">How do I remember the pH scale?</button>
+        </div>
+
+        <!-- Input Bar -->
+        <form id="chat-form" class="p-3 sm:p-4 border-t border-sky-200 bg-white flex gap-2">
+          <label for="chat-input" class="sr-only">Ask Aditya Singh a question</label>
+          <input id="chat-input" type="text" required placeholder="Type your chemistry or school question…" class="flex-1 px-4 py-2.5 rounded-xl border border-sky-200 text-sm focus:border-sky-500" />
+          <button id="chat-send-btn" type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 text-white font-bold text-sm hover:bg-sky-700 disabled:opacity-50 transition">
+            Send
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-sky-200 mt-auto py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p><strong class="text-sky-900">The Chemist</strong> — Safe, interactive chemistry learning for secondary-school students in India.</p>
+      <p>Simulations are simplified educational models and do not replace supervised laboratory work.</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. NAVIGATION & MOBILE MENU
+    // =========================================================================
+    const sections = document.querySelectorAll('.app-section');
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const mobileNavBtns = document.querySelectorAll('.mobile-nav-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+
+    function showSection(name) {
+      sections.forEach(sec => sec.classList.toggle('hidden', sec.id !== `section-${name}`));
+      navBtns.forEach(btn => {
+        const isChat = btn.dataset.nav === 'chat';
+        const active = btn.dataset.nav === name;
+        if (!isChat) {
+          btn.className = active
+            ? 'nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-sky-800 bg-sky-100'
+            : 'nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-sky-50 hover:text-sky-700';
+        }
+      });
+      mobileNavBtns.forEach(btn => {
+        const isChat = btn.dataset.nav === 'chat';
+        const active = btn.dataset.nav === name;
+        if (!isChat) {
+          btn.className = active
+            ? 'mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-sky-800 bg-sky-100'
+            : 'mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-sky-50';
+        }
+      });
+      mobileMenu.classList.add('hidden');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-nav]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        showSection(el.dataset.nav);
+      });
+    });
+
+    mobileMenuBtn.addEventListener('click', () => {
+      const open = mobileMenu.classList.toggle('hidden');
+      mobileMenuBtn.setAttribute('aria-expanded', String(!open));
+    });
+
+    // =========================================================================
+    // 2. VIRTUAL LAB (Curated, Safe Models Only)
+    // =========================================================================
+    const REACTANTS = [
+      { id: 'HCl', name: 'Dilute HCl', formula: 'HCl (aq)', type: 'Acid' },
+      { id: 'NaOH', name: 'Sodium Hydroxide', formula: 'NaOH (aq)', type: 'Base' },
+      { id: 'NaHCO3', name: 'Baking Soda', formula: 'NaHCO₃ (s)', type: 'Base / Salt' },
+      { id: 'CH3COOH', name: 'Vinegar', formula: 'CH₃COOH (aq)', type: 'Weak Acid' },
+      { id: 'Fe', name: 'Iron', formula: 'Fe (s)', type: 'Metal' },
+      { id: 'CuSO4', name: 'Copper Sulphate', formula: 'CuSO₄ (aq)', type: 'Salt' },
+      { id: 'Mg', name: 'Magnesium', formula: 'Mg (s)', type: 'Metal' },
+      { id: 'O2', name: 'Oxygen', formula: 'O₂ (g)', type: 'Gas' },
+      { id: 'H2', name: 'Hydrogen', formula: 'H₂ (g)', type: 'Gas' }
+    ];
+
+    const CURATED_MODELS = {
+      'HCl+NaOH': {
+        title: 'Neutralisation Reaction',
+        equation: 'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)',
+        type: 'Double Displacement (Neutralisation)',
+        explanation: 'An acid reacts with a base to form a neutral salt (sodium chloride) and water. The H⁺ ions from the acid combine with the OH⁻ ions from the base.'
+      },
+      'CH3COOH+NaHCO3': {
+        title: 'Acid + Hydrogen Carbonate Reaction',
+        equation: 'CH₃COOH(aq) + NaHCO₃(s) → CH₃COONa(aq) + H₂O(l) + CO₂(g)',
+        type: 'Acid–Carbonate Model',
+        explanation: 'Vinegar reacts with baking soda to produce sodium ethanoate, water, and carbon dioxide gas (seen as gentle fizzing bubbles).'
+      },
+      'CuSO4+Fe': {
+        title: 'Displacement of Copper by Iron',
+        equation: 'Fe(s) + CuSO₄(aq) → FeSO₄(aq) + Cu(s)',
+        type: 'Single Displacement',
+        explanation: 'Because iron is more reactive than copper, it displaces copper from the blue copper sulphate solution, turning it pale green as iron(II) sulphate forms.'
+      },
+      'Mg+O2': {
+        title: 'Oxidation of Magnesium',
+        equation: '2Mg(s) + O₂(g) → 2MgO(s)',
+        type: 'Combination (Synthesis)',
+        explanation: 'Magnesium combines with oxygen to form white powdery magnesium oxide. In real labs, this requires strict teacher supervision.'
+      },
+      'H2+O2': {
+        title: 'Formation of Water (Conceptual)',
+        equation: '2H₂(g) + O₂(g) → 2H₂O(l)',
+        type: 'Combination (Synthesis)',
+        explanation: 'Hydrogen and oxygen atoms rearrange to form water molecules. This is shown strictly as a conceptual equation.'
+      }
+    };
+
+    const UNSAFE_WORDS = ['bleach', 'ammonia', 'mix acid', 'bomb', 'explosive', 'chlorine', 'recipe', 'concentration', 'how much'];
+
+    let chamber = [];
+    const paletteEl = document.getElementById('reactant-palette');
+    const dropZone = document.getElementById('drop-zone');
+    const slotsEl = document.getElementById('chamber-slots');
+    const runBtn = document.getElementById('run-reaction-btn');
+    const clearBtn = document.getElementById('clear-chamber-btn');
+    const resultEl = document.getElementById('reaction-result');
+
+    REACTANTS.forEach(r => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.draggable = true;
+      btn.dataset.id = r.id;
+      btn.className = 'p-2.5 rounded-xl bg-sky-50 border border-sky-200 hover:bg-sky-100 hover:border-sky-400 text-left transition cursor-grab active:cursor-grabbing';
+      btn.innerHTML = `<div class="font-bold text-sm text-sky-900">${r.name}</div><div class="text-xs font-mono text-sky-600">${r.formula}</div>`;
+      btn.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', r.id));
+      btn.addEventListener('click', () => addToChamber(r.id));
+      paletteEl.appendChild(btn);
+    });
+
+    function addToChamber(id) {
+      if (chamber.length >= 2 || chamber.includes(id)) return;
+      chamber.push(id);
+      renderChamber();
+    }
+
+    function renderChamber() {
+      const slot1 = chamber[0] ? REACTANTS.find(r => r.id === chamber[0]) : null;
+      const slot2 = chamber[1] ? REACTANTS.find(r => r.id === chamber[1]) : null;
+      slotsEl.innerHTML = `
+        <div class="w-40 min-h-[64px] px-3 py-2 rounded-xl border-2 ${slot1 ? 'border-sky-500 bg-sky-50' : 'border-dashed border-slate-200'} flex flex-col items-center justify-center">
+          ${slot1 ? `<span class="font-bold text-sm text-sky-900">${slot1.name}</span><span class="text-xs font-mono text-sky-600">${slot1.formula}</span>` : '<span class="text-xs text-slate-400">Slot 1</span>'}
+        </div>
+        <span class="text-xl font-bold text-sky-400">+</span>
+        <div class="w-40 min-h-[64px] px-3 py-2 rounded-xl border-2 ${slot2 ? 'border-sky-500 bg-sky-50' : 'border-dashed border-slate-200'} flex flex-col items-center justify-center">
+          ${slot2 ? `<span class="font-bold text-sm text-sky-900">${slot2.name}</span><span class="text-xs font-mono text-sky-600">${slot2.formula}</span>` : '<span class="text-xs text-slate-400">Slot 2</span>'}
+        </div>
+      `;
+      runBtn.disabled = chamber.length !== 2;
+    }
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drop-active'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+      const id = e.dataTransfer.getData('text/plain');
+      if (id) addToChamber(id);
+    });
+
+    runBtn.addEventListener('click', () => {
+      if (chamber.length !== 2) return;
+      const key = [...chamber].sort().join('+');
+      const model = CURATED_MODELS[key];
+      if (model) {
+        resultEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Curated Model Found</span>
+            <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">Virtual &amp; Simplified</span>
+          </div>
+          <h4 class="text-xl font-extrabold text-slate-900">${model.title}</h4>
+          <p class="mt-2 font-mono text-base sm:text-lg font-bold text-sky-700 bg-sky-50 border border-sky-100 rounded-xl p-3 text-center">${model.equation}</p>
+          <p class="text-xs font-semibold text-slate-500 mt-3">Reaction Pattern: ${model.type}</p>
+          <p class="text-sm text-slate-700 mt-2 leading-relaxed">${model.explanation}</p>
+          <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 mt-4">Reminder: This is a simplified virtual model—no real-world quantities or lab procedures are given.</p>
+        `;
+      } else {
+        resultEl.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">Not in Curated Models</span>
+            <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">Virtual &amp; Simplified</span>
+          </div>
+          <h4 class="text-lg font-bold text-slate-900">Arbitrary Combination Not Predicted</h4>
+          <p class="text-sm text-slate-700 mt-2">For safety and accuracy, this simulator does <strong>not</strong> predict products for arbitrary reactant pairs. Please try one of the reviewed curated models above (like Neutralisation or Iron + Copper Sulphate).</p>
+        `;
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      chamber = [];
+      renderChamber();
+      resultEl.innerHTML = `<p class="text-sm text-slate-500 text-center">Select two reactant cards or choose a curated model to view the virtual equation and explanation.</p>`;
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chamber = btn.dataset.pair.split(',');
+        renderChamber();
+        runBtn.click();
+      });
+    });
+
+    // =========================================================================
+    // 3. PERIODIC TABLE (ALL 118 ELEMENTS)
+    // =========================================================================
+    // Compact dataset: [num, sym, name, mass, category, state, row, col, fact]
+    const CAT_COLORS = {
+      'Alkali Metal': 'bg-rose-100 text-rose-900 border-rose-200',
+      'Alkaline Earth': 'bg-orange-100 text-orange-900 border-orange-200',
+      'Transition Metal': 'bg-amber-50 text-amber-900 border-amber-200',
+      'Post-Transition': 'bg-emerald-50 text-emerald-900 border-emerald-200',
+      'Metalloid': 'bg-teal-100 text-teal-900 border-teal-200',
+      'Nonmetal': 'bg-sky-100 text-sky-900 border-sky-200',
+      'Halogen': 'bg-indigo-100 text-indigo-900 border-indigo-200',
+      'Noble Gas': 'bg-purple-100 text-purple-900 border-purple-200',
+      'Lanthanide': 'bg-pink-100 text-pink-900 border-pink-200',
+      'Actinide': 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-200'
+    };
+
+    const ELEMENTS = [
+      [1,'H','Hydrogen','1.008','Nonmetal','Gas',1,1,'Lightest element in the universe; forms water (H₂O).'],
+      [2,'He','Helium','4.0026','Noble Gas','Gas',1,18,'Unreactive light gas used in weather balloons and MRI cooling.'],
+      [3,'Li','Lithium','6.94','Alkali Metal','Solid',2,1,'Lightest metal; widely used in rechargeable batteries.'],
+      [4,'Be','Beryllium','9.0122','Alkaline Earth','Solid',2,2,'Lightweight, stiff metal used in aerospace alloys.'],
+      [5,'B','Boron','10.81','Metalloid','Solid',2,13,'Used in borosilicate lab glass to resist heat.'],
+      [6,'C','Carbon','12.011','Nonmetal','Solid',2,14,'Backbone of all organic molecules and life on Earth.'],
+      [7,'N','Nitrogen','14.007','Nonmetal','Gas',2,15,'Makes up ~78% of Earth’s atmosphere.'],
+      [8,'O','Oxygen','15.999','Nonmetal','Gas',2,16,'Essential for respiration and combustion (~21% of air).'],
+      [9,'F','Fluorine','18.998','Halogen','Gas',2,17,'Most reactive and electronegative nonmetal.'],
+      [10,'Ne','Neon','20.180','Noble Gas','Gas',2,18,'Glows bright reddish-orange in discharge signs.'],
+      [11,'Na','Sodium','22.990','Alkali Metal','Solid',3,1,'Soft reactive metal; forms table salt (NaCl) with chlorine.'],
+      [12,'Mg','Magnesium','24.305','Alkaline Earth','Solid',3,2,'Found at the centre of chlorophyll in green plants.'],
+      [13,'Al','Aluminium','26.982','Post-Transition','Solid',3,13,'Lightweight, corrosion-resistant metal for foil and aircraft.'],
+      [14,'Si','Silicon','28.085','Metalloid','Solid',3,14,'Key semiconductor in computer chips and solar cells.'],
+      [15,'P','Phosphorus','30.974','Nonmetal','Solid',3,15,'Essential for DNA, bones, and plant fertilisers.'],
+      [16,'S','Sulfur','32.06','Nonmetal','Solid',3,16,'Yellow nonmetal used in rubber vulcanisation and sulphuric acid.'],
+      [17,'Cl','Chlorine','35.45','Halogen','Gas',3,17,'Used in water purification and making PVC.'],
+      [18,'Ar','Argon','39.948','Noble Gas','Gas',3,18,'Inert gas filling incandescent light bulbs (~0.9% of air).'],
+      [19,'K','Potassium','39.098','Alkali Metal','Solid',4,1,'Vital electrolyte for nerves and found in bananas.'],
+      [20,'Ca','Calcium','40.078','Alkaline Earth','Solid',4,2,'Builds strong bones, teeth, and limestone (CaCO₃).'],
+      [21,'Sc','Scandium','44.956','Transition Metal','Solid',4,3,'Lightweight metal used in aerospace alloys.'],
+      [22,'Ti','Titanium','47.867','Transition Metal','Solid',4,4,'Strong, light, corrosion-resistant metal for implants.'],
+      [23,'V','Vanadium','50.942','Transition Metal','Solid',4,5,'Added to steel to make it very strong.'],
+      [24,'Cr','Chromium','51.996','Transition Metal','Solid',4,6,'Gives stainless steel its shine and rust resistance.'],
+      [25,'Mn','Manganese','54.938','Transition Metal','Solid',4,7,'Important in steelmaking and dry-cell batteries.'],
+      [26,'Fe','Iron','55.845','Transition Metal','Solid',4,8,'Primary metal in steel and in blood haemoglobin.'],
+      [27,'Co','Cobalt','58.933','Transition Metal','Solid',4,9,'Used in blue pigments and Li-ion battery cathodes.'],
+      [28,'Ni','Nickel','58.693','Transition Metal','Solid',4,10,'Used in coins, stainless steel, and rechargeable batteries.'],
+      [29,'Cu','Copper','63.546','Transition Metal','Solid',4,11,'Reddish metal with high electrical conductivity.'],
+      [30,'Zn','Zinc','65.38','Transition Metal','Solid',4,12,'Used to galvanise iron to prevent rusting.'],
+      [31,'Ga','Gallium','69.723','Post-Transition','Solid',4,13,'Soft metal that melts just above room temperature (29.8 °C).'],
+      [32,'Ge','Germanium','72.630','Metalloid','Solid',4,14,'Semiconductor used in fibre optics and electronics.'],
+      [33,'As','Arsenic','74.922','Metalloid','Solid',4,15,'Metalloid used in trace amounts for semiconductors.'],
+      [34,'Se','Selenium','78.971','Nonmetal','Solid',4,16,'Essential trace nutrient used in photocells.'],
+      [35,'Br','Bromine','79.904','Halogen','Liquid',4,17,'Only nonmetal that is liquid at room temperature.'],
+      [36,'Kr','Krypton','83.798','Noble Gas','Gas',4,18,'Used in high-speed camera flashes and lasers.'],
+      [37,'Rb','Rubidium','85.468','Alkali Metal','Solid',5,1,'Very soft, reactive metal used in atomic clocks.'],
+      [38,'Sr','Strontium','87.62','Alkaline Earth','Solid',5,2,'Produces bright red colour in fireworks.'],
+      [39,'Y','Yttrium','88.906','Transition Metal','Solid',5,3,'Used in LEDs and superconductors.'],
+      [40,'Zr','Zirconium','91.224','Transition Metal','Solid',5,4,'Corrosion-resistant metal used in nuclear reactors.'],
+      [41,'Nb','Niobium','92.906','Transition Metal','Solid',5,5,'Used in superconducting magnets and jet engines.'],
+      [42,'Mo','Molybdenum','95.95','Transition Metal','Solid',5,6,'High-melting metal used in tough steel alloys.'],
+      [43,'Tc','Technetium','(98)','Transition Metal','Solid',5,7,'Lightest element with no stable isotopes.'],
+      [44,'Ru','Ruthenium','101.07','Transition Metal','Solid',5,8,'Rare platinum-group metal used in electronics.'],
+      [45,'Rh','Rhodium','102.91','Transition Metal','Solid',5,9,'Highly reflective metal used in catalytic converters.'],
+      [46,'Pd','Palladium','106.42','Transition Metal','Solid',5,10,'Important catalyst in chemistry and cars.'],
+      [47,'Ag','Silver','107.87','Transition Metal','Solid',5,11,'Best electrical and thermal conductor of all metals.'],
+      [48,'Cd','Cadmium','112.41','Transition Metal','Solid',5,12,'Used historically in Ni-Cd batteries.'],
+      [49,'In','Indium','114.82','Post-Transition','Solid',5,13,'Used in transparent touchscreens (ITO).'],
+      [50,'Sn','Tin','118.71','Post-Transition','Solid',5,14,'Used to coat food cans and make bronze with copper.'],
+      [51,'Sb','Antimony','121.76','Metalloid','Solid',5,15,'Used in flame-retardant materials and alloys.'],
+      [52,'Te','Tellurium','127.60','Metalloid','Solid',5,16,'Used in solar panels and rewritable discs.'],
+      [53,'I','Iodine','126.90','Halogen','Solid',5,17,'Purple-black solid needed by the thyroid gland.'],
+      [54,'Xe','Xenon','131.29','Noble Gas','Gas',5,18,'Used in bright car headlights and ion thrusters.'],
+      [55,'Cs','Caesium','132.91','Alkali Metal','Solid',6,1,'Defines the SI second in precision atomic clocks.'],
+      [56,'Ba','Barium','137.33','Alkaline Earth','Solid',6,2,'Produces green colour in fireworks; used in X-ray imaging.'],
+      // Lanthanides (Row 9, cols 4-18)
+      [57,'La','Lanthanum','138.91','Lanthanide','Solid',9,4,'First element of the lanthanide series.'],
+      [58,'Ce','Cerium','140.12','Lanthanide','Solid',9,5,'Most abundant rare-earth element; used in lighter flints.'],
+      [59,'Pr','Praseodymium','140.91','Lanthanide','Solid',9,6,'Used in strong magnets and green-tinted glass.'],
+      [60,'Nd','Neodymium','144.24','Lanthanide','Solid',9,7,'Makes the strongest permanent magnets in headphones.'],
+      [61,'Pm','Promethium','(145)','Lanthanide','Solid',9,8,'Only radioactive lanthanide.'],
+      [62,'Sm','Samarium','150.36','Lanthanide','Solid',9,9,'Used in high-temperature magnets.'],
+      [63,'Eu','Europium','151.96','Lanthanide','Solid',9,10,'Produces red phosphors in TVs and currency anti-counterfeiting.'],
+      [64,'Gd','Gadolinium','157.25','Lanthanide','Solid',9,11,'Used as a contrast agent in MRI scans.'],
+      [65,'Tb','Terbium','158.93','Lanthanide','Solid',9,12,'Used in green phosphors and energy-saving bulbs.'],
+      [66,'Dy','Dysprosium','162.50','Lanthanide','Solid',9,13,'Helps magnets keep strength when hot.'],
+      [67,'Ho','Holmium','164.93','Lanthanide','Solid',9,14,'Has the highest magnetic strength of any element.'],
+      [68,'Er','Erbium','167.26','Lanthanide','Solid',9,15,'Used to amplify signals in fibre-optic cables.'],
+      [69,'Tm','Thulium','168.93','Lanthanide','Solid',9,16,'Rare lanthanide used in portable X-ray devices.'],
+      [70,'Yb','Ytterbium','173.05','Lanthanide','Solid',9,17,'Used in precision atomic clocks and lasers.'],
+      [71,'Lu','Lutetium','174.97','Lanthanide','Solid',9,18,'Hardest and densest lanthanide.'],
+      [72,'Hf','Hafnium','178.49','Transition Metal','Solid',6,4,'Used in computer processors and nuclear control rods.'],
+      [73,'Ta','Tantalum','180.95','Transition Metal','Solid',6,5,'Corrosion-resistant metal used in phone capacitors.'],
+      [74,'W','Tungsten','183.84','Transition Metal','Solid',6,6,'Highest melting point of all pure metals (3422 °C).'],
+      [75,'Re','Rhenium','186.21','Transition Metal','Solid',6,7,'Rare, dense metal used in jet engine superalloys.'],
+      [76,'Os','Osmium','190.23','Transition Metal','Solid',6,8,'Densest naturally occurring element.'],
+      [77,'Ir','Iridium','192.22','Transition Metal','Solid',6,9,'Extremely corrosion-resistant metal found in meteorites.'],
+      [78,'Pt','Platinum','195.08','Transition Metal','Solid',6,10,'Precious metal used in jewellery and lab catalysts.'],
+      [79,'Au','Gold','196.97','Transition Metal','Solid',6,11,'Unreactive yellow metal prized for jewellery and electronics.'],
+      [80,'Hg','Mercury','200.59','Transition Metal','Liquid',6,12,'Only metal that is liquid at room temperature.'],
+      [81,'Tl','Thallium','204.38','Post-Transition','Solid',6,13,'Soft, heavy post-transition metal.'],
+      [82,'Pb','Lead','207.2','Post-Transition','Solid',6,14,'Dense metal used in car batteries and radiation shielding.'],
+      [83,'Bi','Bismuth','208.98','Post-Transition','Solid',6,15,'Forms colourful hopper crystals; used in stomach medicine.'],
+      [84,'Po','Polonium','(209)','Post-Transition','Solid',6,16,'Rare radioactive element discovered by Marie Curie.'],
+      [85,'At','Astatine','(210)','Halogen','Solid',6,17,'Rarest naturally occurring element in Earth’s crust.'],
+      [86,'Rn','Radon','(222)','Noble Gas','Gas',6,18,'Radioactive noble gas formed from uranium decay.'],
+      [87,'Fr','Francium','(223)','Alkali Metal','Solid',7,1,'Extremely rare, radioactive alkali metal.'],
+      [88,'Ra','Radium','(226)','Alkaline Earth','Solid',7,2,'Radioactive element discovered by Marie and Pierre Curie.'],
+      // Actinides (Row 10, cols 4-18)
+      [89,'Ac','Actinium','(227)','Actinide','Solid',10,4,'First element of the actinide series.'],
+      [90,'Th','Thorium','232.04','Actinide','Solid',10,5,'Weakly radioactive metal; India has large reserves.'],
+      [91,'Pa','Protactinium','231.04','Actinide','Solid',10,6,'Dense, silvery radioactive actinide.'],
+      [92,'U','Uranium','238.03','Actinide','Solid',10,7,'Fuel used in nuclear power reactors.'],
+      [93,'Np','Neptunium','(237)','Actinide','Solid',10,8,'First synthetic transuranium element.'],
+      [94,'Pu','Plutonium','(244)','Actinide','Solid',10,9,'Used in nuclear energy and space probes.'],
+      [95,'Am','Americium','(243)','Actinide','Solid',10,10,'Tiny trace used in household smoke detectors.'],
+      [96,'Cm','Curium','(247)','Actinide','Solid',10,11,'Named in honour of Marie and Pierre Curie.'],
+      [97,'Bk','Berkelium','(247)','Actinide','Solid',10,12,'Synthetic element created in laboratories.'],
+      [98,'Cf','Californium','(251)','Actinide','Solid',10,13,'Strong neutron emitter used in mineral analysis.'],
+      [99,'Es','Einsteinium','(252)','Actinide','Solid',10,14,'Named after physicist Albert Einstein.'],
+      [100,'Fm','Fermium','(257)','Actinide','Solid',10,15,'Named after nuclear physicist Enrico Fermi.'],
+      [101,'Md','Mendelevium','(258)','Actinide','Solid',10,16,'Named after Dmitri Mendeleev, creator of the periodic table.'],
+      [102,'No','Nobelium','(259)','Actinide','Solid',10,17,'Named after Alfred Nobel.'],
+      [103,'Lr','Lawrencium','(266)','Actinide','Solid',10,18,'Final element of the actinide series.'],
+      [104,'Rf','Rutherfordium','(267)','Transition Metal','Solid',7,4,'Synthetic element named after Ernest Rutherford.'],
+      [105,'Db','Dubnium','(268)','Transition Metal','Solid',7,5,'Synthetic superheavy element.'],
+      [106,'Sg','Seaborgium','(269)','Transition Metal','Solid',7,6,'Named after chemist Glenn T. Seaborg.'],
+      [107,'Bh','Bohrium','(270)','Transition Metal','Solid',7,7,'Named after Niels Bohr.'],
+      [108,'Hs','Hassium','(277)','Transition Metal','Solid',7,8,'Synthetic superheavy transition metal.'],
+      [109,'Mt','Meitnerium','(278)','Transition Metal','Solid',7,9,'Named after physicist Lise Meitner.'],
+      [110,'Ds','Darmstadtium','(281)','Transition Metal','Solid',7,10,'Synthetic element discovered in 1994.'],
+      [111,'Rg','Roentgenium','(282)','Transition Metal','Solid',7,11,'Named after X-ray discoverer Wilhelm Röntgen.'],
+      [112,'Cn','Copernicium','(285)','Transition Metal','Gas',7,12,'Named after astronomer Nicolaus Copernicus.'],
+      [113,'Nh','Nihonium','(286)','Post-Transition','Solid',7,13,'Named after Japan (Nihon).'],
+      [114,'Fl','Flerovium','(289)','Post-Transition','Solid',7,14,'Superheavy synthetic post-transition element.'],
+      [115,'Mc','Moscovium','(290)','Post-Transition','Solid',7,15,'Synthetic element with a very short half-life.'],
+      [116,'Lv','Livermorium','(293)','Post-Transition','Solid',7,16,'Synthetic element discovered in 2000.'],
+      [117,'Ts','Tennessine','(294)','Halogen','Solid',7,17,'Second-heaviest known element.'],
+      [118,'Og','Oganesson','(294)','Noble Gas','Solid',7,18,'Heaviest known element on the periodic table.']
+    ];
+
+    const ptGrid = document.getElementById('periodic-table-grid');
+    const searchInput = document.getElementById('element-search');
+
+    function showElementDetails(el) {
+      const [num, sym, name, mass, cat, state, , , fact] = el;
+      document.getElementById('el-num').textContent = num;
+      document.getElementById('el-sym').textContent = sym;
+      document.getElementById('el-mass-mini').textContent = mass;
+      document.getElementById('el-name').textContent = name;
+      document.getElementById('el-cat').textContent = cat;
+      document.getElementById('el-mass').textContent = mass;
+      document.getElementById('el-state').textContent = state;
+      document.getElementById('el-fact').textContent = fact;
+      document.getElementById('el-badge').className = `w-20 h-20 rounded-2xl flex flex-col items-center justify-center shrink-0 border ${CAT_COLORS[cat] || 'bg-sky-100 text-sky-900 border-sky-200'}`;
+    }
+
+    function renderPeriodicTable(filter = '') {
+      ptGrid.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+
+      // Add visual markers for f-block
+      const lanMarker = document.createElement('div');
+      lanMarker.style.gridRow = 6;
+      lanMarker.style.gridColumn = 3;
+      lanMarker.className = 'rounded-lg bg-pink-50 border border-pink-200 flex items-center justify-center text-[10px] font-bold text-pink-700';
+      lanMarker.textContent = '57–71';
+      ptGrid.appendChild(lanMarker);
+
+      const actMarker = document.createElement('div');
+      actMarker.style.gridRow = 7;
+      actMarker.style.gridColumn = 3;
+      actMarker.className = 'rounded-lg bg-fuchsia-50 border border-fuchsia-200 flex items-center justify-center text-[10px] font-bold text-fuchsia-700';
+      actMarker.textContent = '89–103';
+      ptGrid.appendChild(actMarker);
+
+      ELEMENTS.forEach(el => {
+        const [num, sym, name, mass, cat, , row, col] = el;
+        const match = !q || name.toLowerCase().includes(q) || sym.toLowerCase().includes(q) || String(num) === q;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.gridRow = row;
+        btn.style.gridColumn = col;
+        btn.className = `p-1 rounded-lg border text-center transition hover:scale-105 hover:shadow-md flex flex-col items-center justify-center min-h-[54px] ${CAT_COLORS[cat]} ${match ? 'opacity-100' : 'opacity-20'}`;
+        btn.setAttribute('aria-label', `${name}, atomic number ${num}, ${cat}`);
+        btn.innerHTML = `<span class="text-[9px] font-semibold leading-none">${num}</span><span class="text-sm font-extrabold leading-tight">${sym}</span><span class="text-[8px] truncate w-full">${name}</span>`;
+        btn.addEventListener('click', () => showElementDetails(el));
+        ptGrid.appendChild(btn);
+      });
+    }
+
+    renderPeriodicTable();
+    searchInput.addEventListener('input', e => renderPeriodicTable(e.target.value));
+
+    // =========================================================================
+    // 4. INTERACTIVE pH EXPLORER
+    // =========================================================================
+    const phSlider = document.getElementById('ph-slider');
+    const phDisplay = document.getElementById('ph-value-display');
+    const phBadge = document.getElementById('ph-type-badge');
+    const phExamples = document.getElementById('ph-examples');
+    const phDesc = document.getElementById('ph-desc');
+
+    function updatePH(val) {
+      const p = parseFloat(val);
+      phDisplay.textContent = p.toFixed(1);
+      if (p < 7) {
+        phBadge.textContent = p <= 2.5 ? 'Strongly Acidic' : 'Weakly Acidic';
+        phBadge.className = 'px-3 py-1 rounded-full text-sm font-bold bg-rose-100 text-rose-800';
+        phExamples.textContent = p <= 1.5 ? 'Stomach acid (gastric juice)' : p <= 3 ? 'Lemon juice, vinegar' : p <= 4.5 ? 'Tomato juice, orange juice' : 'Coffee, slightly acidic rainwater';
+        phDesc.textContent = 'More hydrogen ions (H⁺) than hydroxide ions (OH⁻) in a water-based solution at 25 °C.';
+      } else if (p === 7) {
+        phBadge.textContent = 'Neutral (at 25 °C)';
+        phBadge.className = 'px-3 py-1 rounded-full text-sm font-bold bg-emerald-100 text-emerald-800';
+        phExamples.textContent = 'Pure water (at 25 °C)';
+        phDesc.textContent = 'Equal concentrations of hydrogen ions (H⁺) and hydroxide ions (OH⁻).';
+      } else {
+        phBadge.textContent = p >= 11.5 ? 'Strongly Basic' : 'Weakly Basic';
+        phBadge.className = 'px-3 py-1 rounded-full text-sm font-bold bg-sky-100 text-sky-800';
+        phExamples.textContent = p <= 9 ? 'Baking soda solution, seawater' : p <= 11 ? 'Milk of magnesia, soap solution' : 'Strong alkali solutions (lab only)';
+        phDesc.textContent = 'More hydroxide ions (OH⁻) than hydrogen ions (H⁺) in a water-based solution at 25 °C.';
+      }
+    }
+    phSlider.addEventListener('input', e => updatePH(e.target.value));
+
+    // =========================================================================
+    // 5. MOLECULE EXPLORER (With Show H Atoms Toggle)
+    // =========================================================================
+    const MOLECULES = [
+      {
+        id: 'ethanol',
+        name: 'Ethanol',
+        formula: 'C₂H₅OH',
+        group: 'Alcohol (–OH)',
+        desc: 'A common alcohol containing a hydroxyl (–OH) functional group attached to a two-carbon chain.',
+        svg: (showH) => `
+          <svg viewBox="0 0 320 170" class="w-full h-auto" aria-hidden="true">
+            <line x1="80" y1="100" x2="155" y2="65" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+            <line x1="155" y1="65" x2="230" y2="100" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+            <text x="235" y="108" font-size="22" font-weight="800" fill="#dc2626">OH</text>
+            ${showH ? `
+              <!-- Hydrogens on C1 (80,100) -->
+              <line x1="80" y1="100" x2="40" y2="85" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="80" y1="100" x2="55" y2="140" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="80" y1="100" x2="110" y2="140" stroke="#0284c7" stroke-width="2.5"/>
+              <text x="20" y="90" font-size="16" font-weight="700" fill="#0284c7">H</text>
+              <text x="45" y="158" font-size="16" font-weight="700" fill="#0284c7">H</text>
+              <text x="105" y="158" font-size="16" font-weight="700" fill="#0284c7">H</text>
+              <!-- Hydrogens on C2 (155,65) -->
+              <line x1="155" y1="65" x2="135" y2="28" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="155" y1="65" x2="180" y2="28" stroke="#0284c7" stroke-width="2.5"/>
+              <text x="122" y="24" font-size="16" font-weight="700" fill="#0284c7">H</text>
+              <text x="176" y="24" font-size="16" font-weight="700" fill="#0284c7">H</text>
+              <!-- Carbon labels -->
+              <text x="72" y="106" font-size="15" font-weight="800" fill="#0f172a">C</text>
+              <text x="148" y="72" font-size="15" font-weight="800" fill="#0f172a">C</text>
+            ` : ''}
+          </svg>`
+      },
+      {
+        id: 'ethanoic',
+        name: 'Ethanoic Acid (Vinegar)',
+        formula: 'CH₃COOH',
+        group: 'Carboxylic Acid (–COOH)',
+        desc: 'The weak acid that gives vinegar its sour taste. Notice the double bond to oxygen (C=O) and the –OH group.',
+        svg: (showH) => `
+          <svg viewBox="0 0 320 180" class="w-full h-auto" aria-hidden="true">
+            <line x1="85" y1="105" x2="160" y2="105" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+            <line x1="156" y1="105" x2="156" y2="52" stroke="#0f172a" stroke-width="3.5"/>
+            <line x1="164" y1="105" x2="164" y2="52" stroke="#0f172a" stroke-width="3.5"/>
+            <line x1="160" y1="105" x2="225" y2="105" stroke="#0f172a" stroke-width="4"/>
+            <text x="150" y="42" font-size="22" font-weight="800" fill="#dc2626">O</text>
+            <text x="232" y="113" font-size="22" font-weight="800" fill="#dc2626">OH</text>
+            ${showH ? `
+              <line x1="85" y1="105" x2="45" y2="105" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="85" y1="105" x2="85" y2="62" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="85" y1="105" x2="85" y2="148" stroke="#0284c7" stroke-width="2.5"/>
+              <text x="26" y="111" font-size="16" font-weight="700" fill="#0284c7">H</text>
+              <text x="79" y="55" font-size="16" font-weight="700" fill="#0284c7">H</text>
+              <text x="79" y="168" font-size="16" font-weight="700" fill="#0284c7">H</text>
+              <text x="79" y="112" font-size="16" font-weight="800" fill="#0f172a">C</text>
+              <text x="154" y="112" font-size="16" font-weight="800" fill="#0f172a">C</text>
+            ` : ''}
+          </svg>`
+      },
+      {
+        id: 'propanone',
+        name: 'Propanone (Acetone)',
+        formula: 'CH₃COCH₃',
+        group: 'Ketone (C=O)',
+        desc: 'A simple ketone where the carbonyl group (C=O) sits between two carbon atoms.',
+        svg: (showH) => `
+          <svg viewBox="0 0 320 180" class="w-full h-auto" aria-hidden="true">
+            <line x1="75" y1="120" x2="160" y2="85" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+            <line x1="160" y1="85" x2="245" y2="120" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+            <line x1="156" y1="85" x2="156" y2="40" stroke="#0f172a" stroke-width="3.5"/>
+            <line x1="164" y1="85" x2="164" y2="40" stroke="#0f172a" stroke-width="3.5"/>
+            <text x="151" y="32" font-size="22" font-weight="800" fill="#dc2626">O</text>
+            ${showH ? `
+              <line x1="75" y1="120" x2="40" y2="100" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="75" y1="120" x2="50" y2="155" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="75" y1="120" x2="95" y2="155" stroke="#0284c7" stroke-width="2.5"/>
+              <text x="24" y="102" font-size="15" font-weight="700" fill="#0284c7">H</text>
+              <text x="38" y="170" font-size="15" font-weight="700" fill="#0284c7">H</text>
+              <text x="90" y="170" font-size="15" font-weight="700" fill="#0284c7">H</text>
+              <line x1="245" y1="120" x2="280" y2="100" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="245" y1="120" x2="270" y2="155" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="245" y1="120" x2="225" y2="155" stroke="#0284c7" stroke-width="2.5"/>
+              <text x="284" y="102" font-size="15" font-weight="700" fill="#0284c7">H</text>
+              <text x="268" y="170" font-size="15" font-weight="700" fill="#0284c7">H</text>
+              <text x="214" y="170" font-size="15" font-weight="700" fill="#0284c7">H</text>
+            ` : ''}
+          </svg>`
+      },
+      {
+        id: 'ethene',
+        name: 'Ethene',
+        formula: 'C₂H₄',
+        group: 'Alkene (C=C)',
+        desc: 'An unsaturated hydrocarbon with a carbon–carbon double bond (C=C), widely used to make polythene.',
+        svg: (showH) => `
+          <svg viewBox="0 0 320 160" class="w-full h-auto" aria-hidden="true">
+            <line x1="110" y1="74" x2="210" y2="74" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+            <line x1="110" y1="86" x2="210" y2="86" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+            ${showH ? `
+              <line x1="110" y1="80" x2="65" y2="40" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="110" y1="80" x2="65" y2="120" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="210" y1="80" x2="255" y2="40" stroke="#0284c7" stroke-width="2.5"/>
+              <line x1="210" y1="80" x2="255" y2="120" stroke="#0284c7" stroke-width="2.5"/>
+              <text x="48" y="42" font-size="18" font-weight="700" fill="#0284c7">H</text>
+              <text x="48" y="132" font-size="18" font-weight="700" fill="#0284c7">H</text>
+              <text x="260" y="42" font-size="18" font-weight="700" fill="#0284c7">H</text>
+              <text x="260" y="132" font-size="18" font-weight="700" fill="#0284c7">H</text>
+              <text x="103" y="86" font-size="16" font-weight="800" fill="#0f172a">C</text>
+              <text x="204" y="86" font-size="16" font-weight="800" fill="#0f172a">C</text>
+            ` : `<text x="140" y="122" font-size="12" font-weight="600" fill="#64748b">C=C skeletal</text>`}
+          </svg>`
+      }
+    ];
+
+    let activeMol = MOLECULES[0];
+    const molListEl = document.getElementById('molecule-list');
+    const toggleH = document.getElementById('toggle-h-atoms');
+
+    function renderMolecule() {
+      document.getElementById('mol-title').textContent = activeMol.name;
+      document.getElementById('mol-formula').textContent = activeMol.formula;
+      document.getElementById('mol-group').textContent = activeMol.group;
+      document.getElementById('mol-desc').textContent = activeMol.desc;
+      document.getElementById('mol-svg-container').innerHTML = activeMol.svg(toggleH.checked);
+
+      molListEl.innerHTML = '';
+      MOLECULES.forEach(m => {
+        const isSel = m.id === activeMol.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-4 rounded-2xl border transition ${isSel ? 'bg-sky-600 text-white border-sky-600 shadow' : 'bg-white text-slate-800 border-sky-200 hover:border-sky-400'}`;
+        btn.innerHTML = `<div class="font-bold">${m.name}</div><div class="text-xs font-mono ${isSel ? 'text-sky-100' : 'text-sky-700'} mt-0.5">${m.formula} • ${m.group}</div>`;
+        btn.addEventListener('click', () => { activeMol = m; renderMolecule(); });
+        molListEl.appendChild(btn);
+      });
+    }
+    toggleH.addEventListener('change', renderMolecule);
+    renderMolecule();
+
+    // =========================================================================
+    // 6. CARBON ALLOTROPES EXPLORER
+    // =========================================================================
+    const ALLOTROPES = [
+      { name: 'Diamond', icon: '💎', bond: '3D tetrahedral network', desc: 'Each carbon atom is strongly covalently bonded to four other carbon atoms in a rigid 3D lattice.', prop: 'Hardest naturally occurring substance; electrical insulator.' },
+      { name: 'Graphite', icon: '✏️', bond: 'Layered hexagonal sheets', desc: 'Each carbon atom bonds to three others in flat hexagonal layers held together by weak forces, allowing layers to slide.', prop: 'Soft/slippery and a good conductor of electricity.' },
+      { name: 'Graphene', icon: '🕸️', bond: 'Single 2D atomic layer', desc: 'A single atom-thick sheet of carbon atoms arranged in a honeycomb lattice—essentially one layer of graphite.', prop: 'Exceptionally strong, flexible, and conducts electricity very well.' },
+      { name: 'Fullerene (C₆₀)', icon: '⚽', bond: 'Hollow cage (pentagons & hexagons)', desc: 'Known as Buckminsterfullerene, 60 carbon atoms form a hollow sphere resembling a football.', prop: 'Hollow molecular cage useful in nanomaterials and drug delivery research.' },
+      { name: 'Carbon Nanotubes', icon: '🧵', bond: 'Rolled graphene cylinders', desc: 'Cylindrical tubes made from rolled-up sheets of graphene, only a few nanometres wide.', prop: 'Extremely high tensile strength and light weight.' },
+      { name: 'Amorphous Carbon', icon: '🪨', bond: 'Disordered structure', desc: 'Includes charcoal, soot, and coal; carbon atoms lack a long-range crystalline pattern.', prop: 'High surface area (activated charcoal) useful for filtration.' }
+    ];
+
+    let activeAllo = ALLOTROPES[0];
+    const alloCardsEl = document.getElementById('allotrope-cards');
+
+    function renderAllotropes() {
+      alloCardsEl.innerHTML = '';
+      ALLOTROPES.forEach(a => {
+        const sel = a.name === activeAllo.name;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-3 rounded-2xl border text-center transition ${sel ? 'bg-sky-600 text-white border-sky-600 shadow' : 'bg-white text-slate-800 border-sky-200 hover:border-sky-400'}`;
+        btn.innerHTML = `<div class="text-2xl mb-1">${a.icon}</div><div class="text-xs font-bold leading-tight">${a.name}</div>`;
+        btn.addEventListener('click', () => { activeAllo = a; renderAllotropes(); });
+        alloCardsEl.appendChild(btn);
+      });
+      document.getElementById('allo-visual').textContent = activeAllo.icon;
+      document.getElementById('allo-name').textContent = activeAllo.name;
+      document.getElementById('allo-bond').textContent = activeAllo.bond;
+      document.getElementById('allo-desc').textContent = activeAllo.desc;
+      document.getElementById('allo-prop').textContent = activeAllo.prop;
+    }
+    renderAllotropes();
+
+    // =========================================================================
+    // 7. CHATBOT: ADITYA SINGH (Connects to secure server-side /api/chat)
+    // =========================================================================
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatSendBtn = document.getElementById('chat-send-btn');
+    const chatSetupNotice = document.getElementById('chat-setup-notice');
+
+    function appendMessage(role, text) {
+      const wrap = document.createElement('div');
+      wrap.className = role === 'user' ? 'flex justify-end' : 'flex items-start gap-3';
+      if (role === 'user') {
+        wrap.innerHTML = `<div class="bg-sky-600 text-white rounded-2xl rounded-tr-sm p-3.5 text-sm max-w-xl shadow-sm"></div>`;
+        wrap.firstChild.textContent = text;
+      } else {
+        wrap.innerHTML = `
+          <div class="w-9 h-9 rounded-xl bg-sky-600 text-white font-bold text-xs flex items-center justify-center shrink-0">AS</div>
+          <div class="bg-white border border-sky-100 rounded-2xl rounded-tl-sm p-3.5 text-sm text-slate-800 max-w-xl shadow-sm whitespace-pre-wrap"></div>`;
+        wrap.lastChild.textContent = text;
+      }
+      chatMessages.appendChild(wrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    document.querySelectorAll('.chat-quick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chatInput.value = btn.textContent;
+        chatForm.requestSubmit();
+      });
+    });
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = chatInput.value.trim();
+      if (!message) return;
+
+      appendMessage('user', message);
+      chatInput.value = '';
+      chatSendBtn.disabled = true;
+
+      // Client-side safety guardrail for hazardous mixing requests
+      const lower = message.toLowerCase();
+      if (UNSAFE_WORDS.some(w => lower.includes(w))) {
+        appendMessage('assistant', 'For safety, I cannot give chemical-mixing recipes, quantities, or hazardous instructions. We can talk safely about general concepts like neutralisation or try a curated simulation in the Virtual Lab!');
+        chatSendBtn.disabled = false;
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          chatSetupNotice.classList.remove('hidden');
+          appendMessage('assistant', data.error || 'The chatbot server is not configured yet. Please set OPENAI_API_KEY on the server and run server.js.');
+        } else {
+          appendMessage('assistant', data.reply);
+        }
+      } catch (err) {
+        chatSetupNotice.classList.remove('hidden');
+        appendMessage('assistant', 'I could not reach the server endpoint (/api/chat). To enable live AI answers, run the included server.js locally with your OPENAI_API_KEY environment variable.');
+      } finally {
+        chatSendBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
